@@ -97,8 +97,8 @@ export async function GET(req: NextRequest) {
       searchParams.get("refresh") === "1" ||
       req.headers.get("x-bypass-r2") === "1";
 
-    // R2 edge cache fast-path disabled: directly query live VPS database
-    if (false && !bypassR2 && !search && limit <= 40) {
+    // Fast-path: Check R2 edge cache for standard taxonomies
+    if (!bypassR2 && !search && limit <= 40) {
       try {
         const r2Url = `https://pub-2e7c05ee5cd1414784641924f34316da.r2.dev/taxonomies/${section}_${type}.json`;
         const r2Res = await fetch(r2Url, { next: { revalidate: 300 }, signal: AbortSignal.timeout(3000) });
@@ -139,6 +139,26 @@ export async function GET(req: NextRequest) {
         const name = normalize(item.name || item.slug || "");
         return Boolean(name) && !studioNames.has(name) && !actorNames.has(name);
       }).slice(0, limit);
+    }
+
+    // Resilience Fallback: If live query returned 0 items and no specific search query was made,
+    // load cached taxonomy list from R2.
+    if (items.length === 0 && !search) {
+      try {
+        const r2Url = `https://pub-2e7c05ee5cd1414784641924f34316da.r2.dev/taxonomies/${section}_${type}.json`;
+        const r2Res = await fetch(r2Url, { signal: AbortSignal.timeout(3000) });
+        if (r2Res.ok) {
+          const data = await r2Res.json();
+          if (data && Array.isArray(data.items) && data.items.length > 0) {
+            return NextResponse.json(data, {
+              headers: {
+                "Cache-Control": "public, max-age=300, s-maxage=1800, stale-while-revalidate=86400",
+                "X-Taxonomy-Source": "r2-fallback",
+              },
+            });
+          }
+        }
+      } catch {}
     }
 
     return NextResponse.json(

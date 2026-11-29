@@ -32,14 +32,26 @@ export async function GET(req: NextRequest) {
       searchParams.get("refresh") === "1" ||
       req.headers.get("x-bypass-r2") === "1";
 
-    // R2 edge cache fast-path disabled: directly query live VPS database so new scraped videos reflect immediately
-    const isStandardFeed = false;
+    // Fast-path: Check R2 edge cache for standard top feeds & hero carousels
+    const isStandardFeed =
+      !bypassR2 &&
+      !category &&
+      !studio &&
+      !actor &&
+      !tag &&
+      !code &&
+      !year &&
+      !query &&
+      !subfilter &&
+      !premium &&
+      tab !== "random" &&
+      page <= 5;
 
     if (isStandardFeed) {
       let r2Key: string | null = null;
-      if (limit === 6 && tab === "new") {
+      if (limit === 6 && tab === "new" && page === 1 && !movies && !longform) {
         r2Key = `feeds/${section}_hero.json`;
-      } else if (limit === 20) {
+      } else if (page <= 5) {
         const feedTab = movies ? "movies" : (longform ? "longform" : (tab === "movies" || tab === "longform" ? "new" : tab));
         r2Key = `feeds/${section}_${feedTab}_p${page}.json`;
       }
@@ -52,7 +64,7 @@ export async function GET(req: NextRequest) {
             const data = await r2Res.json();
             if (data && Array.isArray(data.items) && data.items.length > 0) {
               const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
-              const formattedItems = data.items.map((it: any) => {
+              const formattedItems = data.items.slice(0, limit).map((it: any) => {
                 if (it.name && it.posterUrl) return it;
                 const { posterUrl, fallbackUrl } = getCatalogThumbnailUrls(it, vpsBase);
                 return {
@@ -82,6 +94,8 @@ export async function GET(req: NextRequest) {
 
               return NextResponse.json({
                 ...data,
+                total: data.total || 100,
+                totalPages: data.totalPages || 5,
                 items: formattedItems,
               }, {
                 headers: {
@@ -156,6 +170,60 @@ export async function GET(req: NextRequest) {
       });
       items = result.items;
       total = result.total;
+
+      // Resilience Fallback: If live query yielded 0 items and no specific query/code was requested,
+      // fall back to R2 cached feed so visitors never see a blank feed when the remote database is unreachable.
+      if (items.length === 0 && !query && !code && page <= 5) {
+        try {
+          const feedTab = movies ? "movies" : (longform ? "longform" : (tab === "movies" || tab === "longform" ? "new" : tab));
+          const r2FallbackUrl = `https://pub-2e7c05ee5cd1414784641924f34316da.r2.dev/feeds/${section}_${feedTab}_p${page}.json`;
+          const r2Res = await fetch(r2FallbackUrl, { signal: AbortSignal.timeout(3000) });
+          if (r2Res.ok) {
+            const data = await r2Res.json();
+            if (data && Array.isArray(data.items) && data.items.length > 0) {
+              const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
+              const formattedItems = data.items.slice(0, limit).map((it: any) => {
+                if (it.name && it.posterUrl) return it;
+                const { posterUrl, fallbackUrl } = getCatalogThumbnailUrls(it, vpsBase);
+                return {
+                  key: it.key || `${it.section || section}-${it.id}`,
+                  id: it.id,
+                  section: it.section || section,
+                  slug: it.slug || "",
+                  code: it.code || "",
+                  uploadedAt: it.uploadedAt || it.published_at || "",
+                  name: it.name || it.title || "",
+                  kind: it.kind || "FILM",
+                  year: it.year || 2026,
+                  rating: it.rating || Math.round((((it.views || 0) % 30) / 10 + 7.0) * 10) / 10,
+                  popularity: it.popularity || Math.max(it.views || 0, 150),
+                  posterUrl: it.posterUrl || posterUrl,
+                  backdropUrl: it.backdropUrl || posterUrl,
+                  fallbackUrl: it.fallbackUrl || fallbackUrl,
+                  previewVideoUrl: it.previewVideoUrl || it.preview_url || null,
+                  studios: Array.isArray(it.studios) ? it.studios.filter((s: any) => typeof s === "string" && s.trim()) : [],
+                  actors: Array.isArray(it.actors) ? it.actors.filter((a: any) => typeof a === "string" && a.trim()) : [],
+                  categories: Array.isArray(it.categories) ? it.categories.filter((c: any) => typeof c === "string" && c.trim()) : [],
+                  tags: Array.isArray(it.tags) ? it.tags.filter((t: any) => typeof t === "string" && t.trim()) : [],
+                  sourcesCount: it.sourcesCount ?? (Array.isArray(it.video_sources) ? it.video_sources.length : (it.sources_count || 0)),
+                  durationSeconds: it.durationSeconds ?? it.duration_seconds ?? null,
+                };
+              });
+              return NextResponse.json({
+                ...data,
+                total: data.total || 100,
+                totalPages: data.totalPages || 5,
+                items: formattedItems,
+              }, {
+                headers: {
+                  "Cache-Control": "public, max-age=60, s-maxage=120, stale-while-revalidate=600",
+                  "X-Catalog-Source": "r2-fallback",
+                },
+              });
+            }
+          }
+        } catch {}
+      }
     }
 
     // Map to CardModel format

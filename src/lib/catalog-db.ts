@@ -318,13 +318,38 @@ export async function getItemBySlug(section: "lust" | "jax" | "fans", slug: stri
       `${CATALOG_API_URL}/api/title?section=${encodeURIComponent(section)}&slug=${encodeURIComponent(slug)}`,
       { next: { revalidate: 300 }, signal: AbortSignal.timeout(6000) }
     );
-    if (!res.ok) return null;
-    const data = await res.json();
-    return parseItem(data);
+    if (res.ok) {
+      const data = await res.json();
+      return parseItem(data);
+    }
   } catch (err) {
     console.error("Failed to fetch title from remote catalog API:", err);
-    return null;
   }
+
+  // Fallback: search R2 pre-baked feeds if remote API is down
+  try {
+    const tabs = ["new", "trending", "top"];
+    for (const tab of tabs) {
+      for (let p = 1; p <= 3; p++) {
+        const r2Url = `https://pub-2e7c05ee5cd1414784641924f34316da.r2.dev/feeds/${section}_${tab}_p${p}.json`;
+        const r2Res = await fetch(r2Url, { signal: AbortSignal.timeout(2000) });
+        if (r2Res.ok) {
+          const feedData = await r2Res.json();
+          const found = (feedData.items || []).find(
+            (it: any) =>
+              it.slug === slug ||
+              String(it.id) === slug ||
+              (it.code && it.code.toUpperCase() === slug.toUpperCase())
+          );
+          if (found) {
+            return parseItem(found);
+          }
+        }
+      }
+    }
+  } catch {}
+
+  return null;
 }
 
 export async function getTaxonomies(
