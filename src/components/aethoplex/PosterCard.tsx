@@ -172,7 +172,12 @@ export function TileCard({ item }: { item: CardModel }) {
   const [imgError, setImgError] = useState(false);
   const [imageLoaded, setImageLoaded] = useState(false);
 
-  const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
+  const vpsBase =
+    (process.env.NEXT_PUBLIC_THUMBS_CDN && !process.env.NEXT_PUBLIC_THUMBS_CDN.includes("duckdns")
+      ? process.env.NEXT_PUBLIC_THUMBS_CDN
+      : null) ||
+    process.env.NEXT_PUBLIC_CLEANSTREAM_URL ||
+    "https://monica-schools-automation-parties.trycloudflare.com";
   const resolveThumb = () => {
     return (
       item.backdropUrl ||

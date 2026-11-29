@@ -90,7 +90,12 @@ export function Hero({ section }: { section: "lust" | "jax" | "fans" }) {
   const safeIdx = slides.length > 0 ? ((idx % slides.length) + slides.length) % slides.length : 0;
   const cur = slides[safeIdx];
 
-  const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
+  const vpsBase =
+    (process.env.NEXT_PUBLIC_THUMBS_CDN && !process.env.NEXT_PUBLIC_THUMBS_CDN.includes("duckdns")
+      ? process.env.NEXT_PUBLIC_THUMBS_CDN
+      : null) ||
+    process.env.NEXT_PUBLIC_CLEANSTREAM_URL ||
+    "https://monica-schools-automation-parties.trycloudflare.com";
   const resolveHeroThumb = () => {
     if (!cur) return null;
     return (
@@ -244,7 +249,7 @@ export function Hero({ section }: { section: "lust" | "jax" | "fans" }) {
     if (imgSrc && imgSrc !== fallbackHeroThumb && fallbackHeroThumb) {
       setImgSrc(fallbackHeroThumb);
     } else if (cur?.slug && imgSrc && !imgSrc.endsWith(`/${cur.slug}.webp`)) {
-      setImgSrc(`https://xithumbs.duckdns.org/${cur.slug}.webp`);
+      setImgSrc(`${vpsBase}/${cur.slug}.webp`);
     } else {
       setImageLoaded(false);
       setImgError(true);

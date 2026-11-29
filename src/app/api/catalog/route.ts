@@ -63,7 +63,12 @@ export async function GET(req: NextRequest) {
           if (r2Res.ok) {
             const data = await r2Res.json();
             if (data && Array.isArray(data.items) && data.items.length > 0) {
-              const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
+              const vpsBase =
+                (process.env.NEXT_PUBLIC_THUMBS_CDN && !process.env.NEXT_PUBLIC_THUMBS_CDN.includes("duckdns")
+                  ? process.env.NEXT_PUBLIC_THUMBS_CDN
+                  : null) ||
+                process.env.NEXT_PUBLIC_CLEANSTREAM_URL ||
+                "https://monica-schools-automation-parties.trycloudflare.com";
               const formattedItems = data.items.slice(0, limit).map((it: any) => {
                 if (it.name && it.posterUrl) return it;
                 const { posterUrl, fallbackUrl } = getCatalogThumbnailUrls(it, vpsBase);
@@ -181,7 +186,12 @@ export async function GET(req: NextRequest) {
           if (r2Res.ok) {
             const data = await r2Res.json();
             if (data && Array.isArray(data.items) && data.items.length > 0) {
-              const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
+              const vpsBase =
+                (process.env.NEXT_PUBLIC_THUMBS_CDN && !process.env.NEXT_PUBLIC_THUMBS_CDN.includes("duckdns")
+                  ? process.env.NEXT_PUBLIC_THUMBS_CDN
+                  : null) ||
+                process.env.NEXT_PUBLIC_CLEANSTREAM_URL ||
+                "https://monica-schools-automation-parties.trycloudflare.com";
               const formattedItems = data.items.slice(0, limit).map((it: any) => {
                 if (it.name && it.posterUrl) return it;
                 const { posterUrl, fallbackUrl } = getCatalogThumbnailUrls(it, vpsBase);
@@ -227,8 +237,14 @@ export async function GET(req: NextRequest) {
     }
 
     // Map to CardModel format
+    const vpsBase =
+      (process.env.NEXT_PUBLIC_THUMBS_CDN && !process.env.NEXT_PUBLIC_THUMBS_CDN.includes("duckdns")
+        ? process.env.NEXT_PUBLIC_THUMBS_CDN
+        : null) ||
+      process.env.NEXT_PUBLIC_CLEANSTREAM_URL ||
+      "https://monica-schools-automation-parties.trycloudflare.com";
+
     const cards = items.map((item) => {
-      const vpsBase = process.env.NEXT_PUBLIC_THUMBS_CDN || "https://xithumbs.duckdns.org";
       const { posterUrl, fallbackUrl } = getCatalogThumbnailUrls(item, vpsBase);
       const backdropUrl = posterUrl;
 
