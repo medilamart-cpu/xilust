@@ -493,16 +493,37 @@ export function PimpFansApp({
           />
         </main>
       ) : (
-        <main className="flex-1 max-w-[1440px] w-full mx-auto px-4 sm:px-6 lg:px-8 pt-2.5 pb-6 sm:py-8 space-y-7 sm:space-y-12">
-          {/* SECTION 1: FEATURED / FILTERED VIDEOS */}
+        <main className="flex-1 w-full max-w-[1440px] mx-auto px-[7px] sm:px-6 lg:px-8 py-2.5 sm:py-7 space-y-5 sm:space-y-10">
+          {/* SECTION 1: FEATURED VIDEOS */}
           <section ref={featuredSectionRef} aria-labelledby="featured-heading" className="space-y-2.5 sm:space-y-5">
-            <div className="flex flex-col items-center gap-2 sm:gap-3">
+            <div className="flex flex-col items-stretch sm:items-center gap-2 sm:gap-3">
               <h1
                 id="featured-heading"
                 className="font-display text-[20px] leading-[32px] h-[32px] sm:h-auto sm:leading-normal sm:text-[26px] tracking-wide uppercase text-center text-[var(--pb-text-primary)]"
               >
                 {activeFilterSummary.length > 0 ? activeFilterSummary.join(' · ') : 'FEATURED VIDEOS'}
               </h1>
+
+              {/* Interactive Category & Filter Controls (Horizontal swipe on mobile, centered wrap on sm+) */}
+              <div className="flex sm:flex-wrap items-center sm:justify-center gap-1.5 sm:gap-2 overflow-x-auto no-scrollbar -mx-[7px] px-[7px] sm:mx-0 sm:px-0 py-0.5">
+                {CATEGORIES.map((cat) => {
+                  const isActive = activeCategory === cat;
+                  return (
+                    <button
+                      key={cat}
+                      type="button"
+                      onClick={() => handleSelectCategory(cat)}
+                      className={`h-8 px-3 sm:px-3.5 rounded-[40px] text-xs font-bold transition-colors cursor-pointer whitespace-nowrap shrink-0 ${
+                        isActive
+                          ? 'bg-[var(--pb-accent)] text-white'
+                          : 'bg-[var(--pb-surface)] hover:bg-[var(--pb-surface-hover)] text-[var(--pb-text-tertiary)] hover:text-[var(--pb-text-primary)]'
+                      }`}
+                    >
+                      {cat}
+                    </button>
+                  );
+                })}
+              </div>
 
               {activeFilterSummary.length > 0 && (
                 <div className="flex flex-wrap items-center justify-center gap-2 text-xs text-[var(--pb-text-muted)]">

@@ -406,3 +406,16 @@ body {
   font-family: 'Londrina Solid', 'Roboto Condensed', sans-serif;
   letter-spacing: 0.02em;
 }
+
+.no-scrollbar {
+  -ms-overflow-style: none;
+  scrollbar-width: none;
+}
+
+.no-scrollbar::-webkit-scrollbar {
+  display: none;
+}
+
+.pb-safe {
+  padding-bottom: env(safe-area-inset-bottom, 0px);
+}
