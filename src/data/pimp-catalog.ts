@@ -59,8 +59,6 @@ export interface VideoReview {
 
 export interface VideoItem {
   id: string;
-  slug?: string;
-  posterUrl?: string;
   title: string;
   creator: string;
   creatorHandle: string;

@@ -380,6 +380,7 @@ body {
   color: var(--pb-text-primary);
 }
 
+:root.dark .pimp-shell,
 .pimp-shell.dark {
   --pb-bg-base: #161015;
   --pb-bg-elevated: #1d1119;

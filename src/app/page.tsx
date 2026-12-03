@@ -9,7 +9,7 @@ import { MyListView } from "@/components/aethoplex/MyListView";
 import { MyListProvider } from "@/components/aethoplex/PosterCard";
 import { Footer } from "@/components/aethoplex/Chrome";
 import { AdminModal } from "@/components/aethoplex/AdminModal";
-import { PimpFansApp } from "@/components/pimp/PimpFansApp";
+import PimpApp from "@/components/pimp/PimpApp";
 
 export default function Home() {
   const [showMyList, setShowMyList] = useState(false);
@@ -227,7 +227,11 @@ export default function Home() {
   };
 
   if (section === "fans") {
-    return <PimpFansApp onSectionChange={handleSectionChange} />;
+    return (
+      <div className="pimp-shell">
+        <PimpApp />
+      </div>
+    );
   }
 
   return (

@@ -42,7 +42,6 @@ interface HeaderProps {
   onSearchTag?: (tag: string) => void;
   uploadedCount: number;
   activeRoute?: 'home' | 'video' | 'videos' | 'creator' | 'creators' | 'user' | 'tag' | 'category';
-  onSectionChange?: (section: 'lust' | 'jax' | 'fans') => void;
 }
 
 const LANGUAGES = ['EN', 'ES', 'FR', 'DE', 'JA'] as const;
@@ -92,7 +91,6 @@ export const Header: React.FC<HeaderProps> = ({
   onSearchTag,
   uploadedCount,
   activeRoute = 'home',
-  onSectionChange,
 }) => {
   const [openMenu, setOpenMenu] = useState<
     'lang' | 'account' | 'videos' | 'creators' | 'categories' | null
@@ -236,24 +234,6 @@ export const Header: React.FC<HeaderProps> = ({
 
           {/* RIGHT ACTION CLUSTER */}
           <div className="flex items-center gap-2 shrink-0">
-            {onSectionChange && (
-              <div className="flex items-center rounded-[40px] bg-[var(--pb-surface)] p-0.5 border border-[var(--pb-border)]">
-                <button
-                  type="button"
-                  onClick={() => onSectionChange('lust')}
-                  className="px-2.5 py-1 rounded-[40px] text-[11px] font-bold text-[var(--pb-text-muted)] hover:text-[var(--pb-text-primary)] transition-colors cursor-pointer"
-                >
-                  Lust
-                </button>
-                <button
-                  type="button"
-                  onClick={() => onSectionChange('jax')}
-                  className="px-2.5 py-1 rounded-[40px] text-[11px] font-bold text-[var(--pb-text-muted)] hover:text-[var(--pb-text-primary)] transition-colors cursor-pointer"
-                >
-                  Jax
-                </button>
-              </div>
-            )}
             {/* Desktop Language Selector */}
             <div className="relative hidden lg:block">
               <button
