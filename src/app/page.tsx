@@ -9,6 +9,7 @@ import { MyListView } from "@/components/aethoplex/MyListView";
 import { MyListProvider } from "@/components/aethoplex/PosterCard";
 import { Footer } from "@/components/aethoplex/Chrome";
 import { AdminModal } from "@/components/aethoplex/AdminModal";
+import { PimpFansApp } from "@/components/pimp/PimpFansApp";
 
 export default function Home() {
   const [showMyList, setShowMyList] = useState(false);
@@ -224,6 +225,10 @@ export default function Home() {
       window.history.pushState({}, "", url.toString());
     }
   };
+
+  if (section === "fans") {
+    return <PimpFansApp onSectionChange={handleSectionChange} />;
+  }
 
   return (
     <MyListProvider>

@@ -1,4 +1,4 @@
-@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Bungee&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;900&family=Creepster&family=Dela+Gothic+One&family=Orbitron:wght@800;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Righteous&family=Rubik+Glitch&family=Syne:wght@800&display=swap');
+@import url('https://fonts.googleapis.com/css2?family=Black+Ops+One&family=Bungee&family=Cinzel+Decorative:wght@700;900&family=Cinzel:wght@700;900&family=Creepster&family=Dela+Gothic+One&family=Londrina+Solid:wght@400&family=Orbitron:wght@800;900&family=Playfair+Display:ital,wght@0,700;0,900;1,700;1,900&family=Righteous&family=Roboto+Condensed:wght@300;400;700&family=Rubik+Glitch&family=Syne:wght@800&display=swap');
 @import "tailwindcss";
 @import "tw-animate-css";
 
@@ -350,4 +350,59 @@ body {
 .bg-gold-shimmer {
   background: linear-gradient(135deg, #fff7cc 0%, #ffd700 35%, #b8860b 70%, #ffdf73 100%);
   background-size: 200% auto;
+}
+
+/* =====================================================================
+ *  PIMPBUNNY / PLUMREEL FANS THEME (Scoped to .pimp-shell)
+ * ===================================================================== */
+.pimp-shell {
+  --pb-bg-base: #ffffff;
+  --pb-bg-elevated: #faf6f9;
+  --pb-surface: #f4ebf1;
+  --pb-surface-hover: #ebd9e5;
+  --pb-input-bg: rgba(51, 24, 45, 0.06);
+  --pb-text-primary: #33182d;
+  --pb-text-tertiary: #5d3e56;
+  --pb-text-muted: rgba(51, 24, 45, 0.56);
+  --pb-border: rgba(51, 24, 45, 0.12);
+  --pb-border-strong: rgba(51, 24, 45, 0.22);
+  --pb-accent: #f261b8;
+  --pb-accent-hover: #fb17a0;
+  --pb-accent-active: #ce3792;
+  --pb-accent-tint: rgba(255, 0, 153, 0.1);
+  --pb-badge-scrim: rgba(51, 24, 45, 0.72);
+  --pb-comment-bubble: rgba(22, 16, 21, 0.76);
+  --pb-green: #2bc85a;
+  --pb-yellow: #fecb31;
+  --pb-red: #e72121;
+  font-family: 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
+  background-color: var(--pb-bg-base);
+  color: var(--pb-text-primary);
+}
+
+.pimp-shell.dark {
+  --pb-bg-base: #161015;
+  --pb-bg-elevated: #1d1119;
+  --pb-surface: #33182d;
+  --pb-surface-hover: #421f3a;
+  --pb-input-bg: rgba(242, 242, 242, 0.05);
+  --pb-text-primary: #f2f2f2;
+  --pb-text-tertiary: #d4cdd3;
+  --pb-text-muted: rgba(242, 242, 242, 0.5);
+  --pb-border: rgba(242, 242, 242, 0.1);
+  --pb-border-strong: rgba(242, 242, 242, 0.2);
+  --pb-accent: #f261b8;
+  --pb-accent-hover: #fb17a0;
+  --pb-accent-active: #ce3792;
+  --pb-accent-tint: rgba(255, 0, 153, 0.1);
+  --pb-badge-scrim: rgba(51, 24, 45, 0.65);
+  --pb-comment-bubble: rgba(22, 16, 21, 0.8);
+  --pb-green: #2bc85a;
+  --pb-yellow: #fecb31;
+  --pb-red: #e72121;
+}
+
+.pimp-shell .font-display {
+  font-family: 'Londrina Solid', 'Roboto Condensed', sans-serif;
+  letter-spacing: 0.02em;
 }
