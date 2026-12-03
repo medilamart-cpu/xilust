@@ -1,5 +1,5 @@
 import type { Metadata, Viewport } from "next";
-import { Inter, Geist_Mono, Outfit } from "next/font/google";
+import { Inter, Geist_Mono, Outfit, Roboto_Condensed, Londrina_Solid } from "next/font/google";
 import "./globals.css";
 import { site } from "@/lib/catalog";
 import { AuthProvider } from "@/lib/auth-context";
@@ -29,6 +29,20 @@ const geistMono = Geist_Mono({
   subsets: ["latin"],
 });
 
+const robotoCondensed = Roboto_Condensed({
+  variable: "--font-roboto-condensed",
+  weight: ["300", "400", "700"],
+  subsets: ["latin"],
+  display: "swap",
+});
+
+const londrinaSolid = Londrina_Solid({
+  variable: "--font-londrina-solid",
+  weight: ["400"],
+  subsets: ["latin"],
+  display: "swap",
+});
+
 export const metadata: Metadata = {
   referrer: "no-referrer",
   title: `${site.name} — stories, thoughtfully found`,
@@ -52,7 +66,7 @@ export default function RootLayout({
         <meta name="referrer" content="no-referrer" />
       </head>
       <body
-        className={`${inter.variable} ${outfit.variable} ${geistMono.variable} antialiased bg-[#080a0f] text-[#f4f5f8]`}
+        className={`${inter.variable} ${outfit.variable} ${geistMono.variable} ${robotoCondensed.variable} ${londrinaSolid.variable} antialiased bg-[#080a0f] text-[#f4f5f8]`}
       >
         <AuthProvider>
           {children}

@@ -375,7 +375,9 @@ body {
   --pb-green: #2bc85a;
   --pb-yellow: #fecb31;
   --pb-red: #e72121;
-  font-family: 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-sans: var(--font-roboto-condensed), 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
+  --font-display: var(--font-londrina-solid), 'Londrina Solid', 'Roboto Condensed', sans-serif;
+  font-family: var(--font-roboto-condensed), 'Roboto Condensed', ui-sans-serif, system-ui, sans-serif;
   background-color: var(--pb-bg-base);
   color: var(--pb-text-primary);
 }
@@ -404,7 +406,7 @@ body {
 }
 
 .pimp-shell .font-display {
-  font-family: 'Londrina Solid', 'Roboto Condensed', sans-serif;
+  font-family: var(--font-londrina-solid), 'Londrina Solid', 'Roboto Condensed', sans-serif !important;
   letter-spacing: 0.02em;
 }
 
