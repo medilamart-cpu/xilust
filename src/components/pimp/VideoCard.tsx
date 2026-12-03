@@ -38,7 +38,17 @@ export const VideoCard: React.FC<VideoCardProps> = ({
         className="relative aspect-[1.82/1] sm:aspect-video w-full rounded-[6px] sm:rounded-[8px] overflow-hidden bg-[var(--pb-surface)] cursor-pointer focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-[var(--pb-accent)]"
       >
         <div className="w-full h-full transition-transform duration-200 ease-out group-hover:scale-[1.03]">
-          <ArtworkThumbnail variant={video.artwork} palette={video.palette} title={video.title} />
+          {video.posterUrl ? (
+            <img
+              src={video.posterUrl}
+              alt={video.title}
+              loading="lazy"
+              referrerPolicy="no-referrer"
+              className="w-full h-full object-cover"
+            />
+          ) : (
+            <ArtworkThumbnail variant={video.artwork} palette={video.palette} title={video.title} />
+          )}
         </div>
 
         {/* Accent Tint Hover Overlay */}

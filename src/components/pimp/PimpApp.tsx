@@ -9,6 +9,7 @@ import {
   NEWEST_CREATORS,
   VideoCategory,
   VideoItem,
+  ArtworkVariant,
   getTagsForVideo,
 } from '../../data/pimp-catalog';
 import { Header, NavFilterMode } from './Header';
@@ -25,11 +26,68 @@ import { MobileBottomNav } from './MobileBottomNav';
 import { TagPage, TagSortOption } from './TagPage';
 import { CreatorsPage, CreatorQuickFilter } from './CreatorsPage';
 
+const ARTWORK_POOL: ArtworkVariant[] = [
+  'anamorphic', 'prism', 'waveform', 'noir-grid', 'horizon',
+  'monolith', 'orbit', 'terrace', 'studio', 'neon-drift',
+];
+
+function formatRelativeAge(dateStr?: string): string {
+  if (!dateStr) return 'Recently';
+  const ts = Date.parse(dateStr);
+  if (Number.isNaN(ts)) return dateStr;
+  const days = Math.max(0, Math.floor((Date.now() - ts) / 86400000));
+  if (days === 0) return 'Today';
+  if (days === 1) return '1d ago';
+  if (days < 30) return `${days}d ago`;
+  return `${Math.floor(days / 30)}mo ago`;
+}
+
+function formatDuration(sec?: number): string {
+  if (!sec || sec <= 0) return '12:30';
+  const m = Math.floor(sec / 60);
+  const rem = Math.floor(sec % 60);
+  return `${m}:${String(rem).padStart(2, '0')}`;
+}
+
+function mapCatalogToVideoItem(it: any, idx: number): VideoItem {
+  const title: string = it.name || it.title || it.slug || 'Untitled';
+  const actor = Array.isArray(it.actors) && it.actors.length > 0 ? it.actors[0] : 'PimpBunny';
+  const handle = `@${actor.toLowerCase().replace(/[^a-z0-9]+/g, '') || 'creator'}`;
+  const views = Number(it.popularity || it.views || 0);
+  const likes = Math.max(1, Math.round(views * 0.05));
+  const cats = Array.isArray(it.categories) ? it.categories : [];
+  const tags = Array.isArray(it.tags) ? it.tags : [];
+  const is4K =
+    cats.some((c: string) => /4k|2160/i.test(c)) ||
+    tags.some((t: string) => /4k|2160/i.test(t)) ||
+    /4k/i.test(title);
+  return {
+    id: String(it.id ?? it.slug ?? idx),
+    slug: it.slug,
+    posterUrl: it.posterUrl || it.thumbnail_url || it.cover_url || undefined,
+    title,
+    creator: actor,
+    creatorHandle: handle,
+    duration: formatDuration(it.durationSeconds),
+    is4K,
+    views,
+    likes,
+    age: formatRelativeAge(it.uploadedAt || it.published_at),
+    category: (cats[0] as Exclude<VideoCategory, 'All'>) || 'Short Films',
+    tags: tags.slice(0, 6),
+    artwork: ARTWORK_POOL[idx % ARTWORK_POOL.length],
+    palette: ['#241221', '#f261b8', '#ff96d5'],
+    description: `${title} — ${cats.join(', ')}`.trim(),
+  };
+}
+
 const PAGE_SIZE = 10;
 
 export default function App() {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [videos, setVideos] = useState<VideoItem[]>(INITIAL_FEATURED_VIDEOS);
+  const [liveWatching, setLiveWatching] = useState<VideoItem[]>(WATCHING_NOW_VIDEOS);
+  const [liveTotal, setLiveTotal] = useState<number>(INITIAL_FEATURED_VIDEOS.length);
   const [searchQuery, setSearchQuery] = useState('');
   const [activeCategory, setActiveCategory] = useState<VideoCategory>('All');
   const [filterMode, setFilterMode] = useState<NavFilterMode>('all');
@@ -111,7 +169,42 @@ export default function App() {
   const creatorsSectionRef = useRef<HTMLElement>(null);
   const featuredSectionRef = useRef<HTMLElement>(null);
 
-  const allVideos = useMemo(() => [...videos, ...WATCHING_NOW_VIDEOS], [videos]);
+  const allVideos = useMemo(() => [...videos, ...liveWatching], [videos, liveWatching]);
+
+  useEffect(() => {
+    let cancelled = false;
+    fetch('/api/catalog?section=fans&tab=trending&page=1&limit=10')
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.items?.length) {
+          setLiveWatching(data.items.map(mapCatalogToVideoItem));
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, []);
+
+  useEffect(() => {
+    let cancelled = false;
+    const params = new URLSearchParams({
+      section: 'fans',
+      tab: filterMode === 'trending' ? 'trending' : 'new',
+      page: String(currentPage),
+      limit: String(PAGE_SIZE),
+    });
+    if (searchQuery.trim()) params.set('search', searchQuery.trim());
+    if (selectedCreator) params.set('actor', selectedCreator);
+    fetch(`/api/catalog?${params.toString()}`)
+      .then((r) => (r.ok ? r.json() : null))
+      .then((data) => {
+        if (!cancelled && data?.items?.length) {
+          setVideos(data.items.map(mapCatalogToVideoItem));
+          setLiveTotal(Number(data.total || data.items.length));
+        }
+      })
+      .catch(() => {});
+    return () => { cancelled = true; };
+  }, [currentPage, searchQuery, selectedCreator, filterMode]);
 
   useEffect(() => {
     const onHashChange = () => {
@@ -220,16 +313,13 @@ export default function App() {
     return list;
   }, [videos, activeCategory, selectedCreator, filterMode, searchQuery]);
 
-  const totalPages = Math.max(1, Math.ceil(filteredVideos.length / PAGE_SIZE));
+  const totalPages = Math.max(1, Math.min(50, Math.ceil(liveTotal / PAGE_SIZE)));
   const safePage = Math.min(currentPage, totalPages);
-  const paginatedVideos = useMemo(() => {
-    const start = (safePage - 1) * PAGE_SIZE;
-    return filteredVideos.slice(start, start + PAGE_SIZE);
-  }, [filteredVideos, safePage]);
+  const paginatedVideos = videos;
 
   const visibleWatching = useMemo(
-    () => (showMoreWatching ? WATCHING_NOW_VIDEOS : WATCHING_NOW_VIDEOS.slice(0, 5)),
-    [showMoreWatching]
+    () => (showMoreWatching ? liveWatching : liveWatching.slice(0, 5)),
+    [showMoreWatching, liveWatching]
   );
 
   const openVideoPage = (video: VideoItem) => {
@@ -437,8 +527,8 @@ export default function App() {
     openVideoPage(newVideo);
   };
 
-  const startIndex = filteredVideos.length === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
-  const endIndex = Math.min(safePage * PAGE_SIZE, filteredVideos.length);
+  const startIndex = liveTotal === 0 ? 0 : (safePage - 1) * PAGE_SIZE + 1;
+  const endIndex = Math.min(safePage * PAGE_SIZE, liveTotal);
 
   return (
     <div id="top" className="min-h-screen flex flex-col bg-[var(--pb-bg-base)] text-[var(--pb-text-primary)]">
@@ -680,7 +770,7 @@ export default function App() {
                 <ChevronLeft className="w-4 h-4" />
               </button>
 
-              {Array.from({ length: totalPages }, (_, i) => i + 1).map((page) => {
+              {Array.from({ length: Math.min(5, totalPages) }, (_, i) => Math.max(1, Math.min(totalPages - 4, safePage - 2)) + i).map((page) => {
                 const isCurrent = page === safePage;
                 return (
                   <button
@@ -711,7 +801,7 @@ export default function App() {
             </nav>
 
             <p className="text-xs text-[var(--pb-text-muted)] tabular-nums sm:w-36 sm:text-right">
-              Showing {startIndex}–{endIndex} of {filteredVideos.length}
+              Showing {startIndex}–{endIndex} of {liveTotal.toLocaleString()}
             </p>
           </div>
         </section>

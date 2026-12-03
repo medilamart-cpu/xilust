@@ -90,6 +90,8 @@ export const VideoPage: React.FC<VideoPageProps> = ({
   const [quality, setQuality] = useState<'4K' | '1080p' | '720p'>(video.is4K ? '4K' : '1080p');
   const [theaterMode, setTheaterMode] = useState(false);
   const [isFullscreen, setIsFullscreen] = useState(false);
+  const [streamUrl, setStreamUrl] = useState<string | null>(null);
+  const [streamLoading, setStreamLoading] = useState(false);
 
   const [voteState, setVoteState] = useState<'up' | 'down' | null>(null);
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
@@ -108,7 +110,23 @@ export const VideoPage: React.FC<VideoPageProps> = ({
     setReportOpen(false);
     setReportSubmitted(false);
     setBottomTab('similar');
+    setStreamUrl(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
+
+    if (video.slug) {
+      let cancelled = false;
+      setStreamLoading(true);
+      fetch(`/api/resolve/pimpbunny?slug=${encodeURIComponent(video.slug)}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!cancelled && data?.stream_url) setStreamUrl(data.stream_url);
+        })
+        .catch(() => {})
+        .finally(() => {
+          if (!cancelled) setStreamLoading(false);
+        });
+      return () => { cancelled = true; };
+    }
   }, [video]);
 
   useEffect(() => {
@@ -252,7 +270,18 @@ export const VideoPage: React.FC<VideoPageProps> = ({
               ref={playerContainerRef}
               className="relative aspect-video -mx-4 sm:mx-0 sm:w-full rounded-none sm:rounded-[8px] overflow-hidden bg-black border-y sm:border border-[var(--pb-border)]"
             >
-              <PlayerViewport
+              {streamUrl ? (
+                <video
+                  key={streamUrl}
+                  src={streamUrl}
+                  poster={video.posterUrl}
+                  controls
+                  autoPlay
+                  playsInline
+                  className="w-full h-full object-contain bg-black"
+                />
+              ) : (
+                <PlayerViewport
                 video={video}
                 isPlaying={isPlaying}
                 isMuted={isMuted}
@@ -277,6 +306,12 @@ export const VideoPage: React.FC<VideoPageProps> = ({
                 onToggleTheater={() => setTheaterMode((t) => !t)}
                 onToggleFullscreen={handleToggleFullscreen}
               />
+              )}
+              {streamLoading && !streamUrl && (
+                <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 text-[11px] font-bold text-white/80">
+                  Resolving stream...
+                </div>
+              )}
             </div>
           )}
 
@@ -769,7 +804,11 @@ const PlayerViewport: React.FC<PlayerViewportProps> = ({
           isPlaying ? 'scale-[1.03]' : 'scale-100'
         }`}
       >
-        <ArtworkThumbnail variant={video.artwork} palette={video.palette} title={video.title} />
+        {video.posterUrl ? (
+          <img src={video.posterUrl} alt={video.title} referrerPolicy="no-referrer" className="w-full h-full object-cover" />
+        ) : (
+          <ArtworkThumbnail variant={video.artwork} palette={video.palette} title={video.title} />
+        )}
       </div>
 
       {/* Centered 64px Ringed Play Button */}
