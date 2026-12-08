@@ -73,7 +73,7 @@ export function SearchView({
       )}
 
       {items.length > 0 && (
-        <div className="mt-10 grid grid-cols-2 gap-x-3.5 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
+        <div className="mt-10 grid grid-cols-1 gap-x-3.5 gap-y-7 sm:grid-cols-3 lg:grid-cols-4 xl:grid-cols-5">
           {items.map((it) => (
             <TileCard key={it.key} item={it} />
           ))}

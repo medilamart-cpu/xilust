@@ -186,24 +186,29 @@ export default function App() {
 
   useEffect(() => {
     let cancelled = false;
-    const params = new URLSearchParams({
-      section: 'fans',
-      tab: filterMode === 'trending' ? 'trending' : 'new',
-      page: String(currentPage),
-      limit: String(PAGE_SIZE),
-    });
-    if (searchQuery.trim()) params.set('search', searchQuery.trim());
-    if (selectedCreator) params.set('actor', selectedCreator);
-    fetch(`/api/catalog?${params.toString()}`)
-      .then((r) => (r.ok ? r.json() : null))
-      .then((data) => {
-        if (!cancelled && data?.items?.length) {
-          setVideos(data.items.map(mapCatalogToVideoItem));
-          setLiveTotal(Number(data.total || data.items.length));
-        }
-      })
-      .catch(() => {});
-    return () => { cancelled = true; };
+    const timer = window.setTimeout(() => {
+      const params = new URLSearchParams({
+        section: 'fans',
+        tab: filterMode === 'trending' ? 'trending' : 'new',
+        page: String(currentPage),
+        limit: String(PAGE_SIZE),
+      });
+      if (searchQuery.trim()) params.set('q', searchQuery.trim());
+      if (selectedCreator) params.set('actor', selectedCreator);
+      fetch(`/api/catalog?${params.toString()}`)
+        .then((r) => (r.ok ? r.json() : null))
+        .then((data) => {
+          if (!cancelled && data && Array.isArray(data.items)) {
+            setVideos(data.items.map(mapCatalogToVideoItem));
+            setLiveTotal(Number(data.total ?? data.items.length));
+          }
+        })
+        .catch(() => {});
+    }, searchQuery.trim() ? 220 : 0);
+    return () => {
+      cancelled = true;
+      window.clearTimeout(timer);
+    };
   }, [currentPage, searchQuery, selectedCreator, filterMode]);
 
   useEffect(() => {
