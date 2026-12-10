@@ -83,7 +83,11 @@ function mapCatalogToVideoItem(it: any, idx: number): VideoItem {
 
 const PAGE_SIZE = 10;
 
-export default function App() {
+export default function App({
+  onSectionChange,
+}: {
+  onSectionChange?: (section: 'lust' | 'jax' | 'fans') => void;
+} = {}) {
   const [theme, setTheme] = useState<'dark' | 'light'>('dark');
   const [videos, setVideos] = useState<VideoItem[]>(INITIAL_FEATURED_VIDEOS);
   const [liveWatching, setLiveWatching] = useState<VideoItem[]>(WATCHING_NOW_VIDEOS);
@@ -559,6 +563,7 @@ export default function App() {
         onOpenMyProfile={() => openMemberProfilePage('Studio Guest')}
         onSelectCreator={handleSelectCreator}
         onSearchTag={handleSearchTagAndGoHome}
+        onSwitchSection={onSectionChange}
         uploadedCount={uploadedCount}
         activeRoute={
           watchingVideo

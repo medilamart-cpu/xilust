@@ -229,7 +229,7 @@ export default function Home() {
   if (section === "fans") {
     return (
       <div className="pimp-shell">
-        <PimpApp />
+        <PimpApp onSectionChange={handleSectionChange} />
       </div>
     );
   }

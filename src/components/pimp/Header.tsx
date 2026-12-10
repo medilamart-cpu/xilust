@@ -40,6 +40,7 @@ interface HeaderProps {
   onOpenMyProfile?: () => void;
   onSelectCreator?: (creatorName: string) => void;
   onSearchTag?: (tag: string) => void;
+  onSwitchSection?: (section: 'lust' | 'jax' | 'fans') => void;
   uploadedCount: number;
   activeRoute?: 'home' | 'video' | 'videos' | 'creator' | 'creators' | 'user' | 'tag' | 'category';
 }
@@ -89,6 +90,7 @@ export const Header: React.FC<HeaderProps> = ({
   onOpenMyProfile,
   onSelectCreator,
   onSearchTag,
+  onSwitchSection,
   uploadedCount,
   activeRoute = 'home',
 }) => {
@@ -198,6 +200,38 @@ export const Header: React.FC<HeaderProps> = ({
               PlumReel
             </span>
           </button>
+
+          {/* SECTION SWITCHER (Lust / Jax / Fans) */}
+          {onSwitchSection && (
+            <div
+              className="hidden lg:inline-flex items-center p-1 rounded-[40px] bg-[var(--pb-input-bg)] border border-[var(--pb-border)] shrink-0"
+              role="group"
+              aria-label="Switch XiLust section"
+            >
+              <button
+                type="button"
+                onClick={() => onSwitchSection('lust')}
+                className="h-8 px-3 rounded-[40px] text-xs font-bold text-[var(--pb-text-tertiary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-surface)] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                🔥 Lust
+              </button>
+              <button
+                type="button"
+                onClick={() => onSwitchSection('jax')}
+                className="h-8 px-3 rounded-[40px] text-xs font-bold text-[var(--pb-text-tertiary)] hover:text-[var(--pb-text-primary)] hover:bg-[var(--pb-surface)] transition-colors cursor-pointer whitespace-nowrap"
+              >
+                🌸 Jax
+              </button>
+              <button
+                type="button"
+                aria-current="page"
+                onClick={onResetHome}
+                className="h-8 px-3 rounded-[40px] text-xs font-bold bg-[var(--pb-accent)] text-white shadow-sm cursor-pointer whitespace-nowrap"
+              >
+                ⭐ Fans
+              </button>
+            </div>
+          )}
 
           {/* DESKTOP CENTER: Pill Search Field (40px tall, 30px radius) */}
           <form
@@ -829,7 +863,40 @@ export const Header: React.FC<HeaderProps> = ({
               </form>
             </div>
 
-            {/* 4. Muted Breadcrumb */}
+            {/* 4. Mobile Section Switcher + Muted Breadcrumb */}
+            {onSwitchSection && (
+              <div className="px-4 pt-3 pb-1">
+                <div className="grid grid-cols-3 gap-1.5 p-1 rounded-[40px] bg-[var(--pb-input-bg)] border border-[var(--pb-border)]">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onSwitchSection('lust');
+                    }}
+                    className="h-9 rounded-[40px] text-xs font-bold text-[var(--pb-text-primary)] hover:bg-[var(--pb-surface)] transition-colors cursor-pointer"
+                  >
+                    🔥 Lust
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setMobileMenuOpen(false);
+                      onSwitchSection('jax');
+                    }}
+                    className="h-9 rounded-[40px] text-xs font-bold text-[var(--pb-text-primary)] hover:bg-[var(--pb-surface)] transition-colors cursor-pointer"
+                  >
+                    🌸 Jax
+                  </button>
+                  <button
+                    type="button"
+                    onClick={() => setMobileMenuOpen(false)}
+                    className="h-9 rounded-[40px] text-xs font-bold bg-[var(--pb-accent)] text-white cursor-pointer"
+                  >
+                    ⭐ Fans
+                  </button>
+                </div>
+              </div>
+            )}
             <div className="pt-4 pb-2 text-center">
               <p className="text-[10px] font-bold uppercase tracking-[0.14em] text-[var(--pb-text-muted)]">
                 PlumReel · Ad-Free Indie Cinema
