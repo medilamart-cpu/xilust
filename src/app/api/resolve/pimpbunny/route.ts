@@ -2,9 +2,19 @@ import { NextRequest, NextResponse } from "next/server";
 
 export const runtime = "edge";
 
-const CATALOG_API_URL =
-  process.env.CATALOG_API_URL ||
-  "https://supervisor-demonstrated-rhythm-ignored.trycloudflare.com";
+const FALLBACK_CLEANSTREAM_URL = "https://monica-schools-automation-parties.trycloudflare.com";
+
+function getResolverBaseUrl(): string {
+  const cleanstreamEnv = process.env.CLEANSTREAM_URL || process.env.NEXT_PUBLIC_CLEANSTREAM_URL || "";
+  if (cleanstreamEnv && !cleanstreamEnv.includes("rick-use-previously-explicitly")) {
+    return cleanstreamEnv.replace(/\/+$/, "");
+  }
+  const catalogEnv = process.env.CATALOG_API_URL || "";
+  if (catalogEnv && !catalogEnv.includes("supervisor-demonstrated-rhythm-ignored")) {
+    return catalogEnv.replace(/\/+$/, "");
+  }
+  return FALLBACK_CLEANSTREAM_URL;
+}
 
 export async function GET(req: NextRequest) {
   const { searchParams } = new URL(req.url);
@@ -16,7 +26,7 @@ export async function GET(req: NextRequest) {
   }
 
   try {
-    const resolverUrl = new URL("/api/resolve_pb", CATALOG_API_URL);
+    const resolverUrl = new URL("/api/resolve_pb", getResolverBaseUrl());
     if (slug) resolverUrl.searchParams.set("slug", slug);
     if (targetUrl) resolverUrl.searchParams.set("url", targetUrl);
 
@@ -44,7 +54,7 @@ export async function GET(req: NextRequest) {
 
     return NextResponse.json(data, {
       headers: {
-        "Cache-Control": "public, s-maxage=3600, stale-while-revalidate=1800",
+        "Cache-Control": "public, s-maxage=900, stale-while-revalidate=300",
       },
     });
   } catch (err: any) {

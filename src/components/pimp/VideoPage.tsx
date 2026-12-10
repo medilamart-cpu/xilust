@@ -92,6 +92,8 @@ export const VideoPage: React.FC<VideoPageProps> = ({
   const [isFullscreen, setIsFullscreen] = useState(false);
   const [streamUrl, setStreamUrl] = useState<string | null>(null);
   const [streamLoading, setStreamLoading] = useState(false);
+  const [streamError, setStreamError] = useState<string | null>(null);
+  const [resolveNonce, setResolveNonce] = useState(0);
 
   const [voteState, setVoteState] = useState<'up' | 'down' | null>(null);
   const [copiedToast, setCopiedToast] = useState<string | null>(null);
@@ -111,31 +113,47 @@ export const VideoPage: React.FC<VideoPageProps> = ({
     setReportSubmitted(false);
     setBottomTab('similar');
     setStreamUrl(null);
+    setStreamError(null);
     window.scrollTo({ top: 0, behavior: 'smooth' });
 
-    if (video.slug) {
+    const targetSlug = video.slug || video.id;
+    if (targetSlug) {
       let cancelled = false;
       setStreamLoading(true);
-      fetch(`/api/resolve/pimpbunny?slug=${encodeURIComponent(video.slug)}`)
-        .then((r) => (r.ok ? r.json() : null))
-        .then((data) => {
-          if (!cancelled && data?.stream_url) setStreamUrl(data.stream_url);
+      fetch(`/api/resolve/pimpbunny?slug=${encodeURIComponent(targetSlug)}`)
+        .then(async (r) => {
+          const data = await r.json().catch(() => null);
+          if (!r.ok || !data?.stream_url) {
+            throw new Error(data?.error || `Stream unavailable (${r.status})`);
+          }
+          return data;
         })
-        .catch(() => {})
+        .then((data) => {
+          if (!cancelled) {
+            setStreamUrl(data.stream_url);
+            setStreamError(null);
+          }
+        })
+        .catch((err: unknown) => {
+          if (!cancelled) {
+            setStreamError(err instanceof Error ? err.message : 'Failed to load stream');
+          }
+        })
         .finally(() => {
           if (!cancelled) setStreamLoading(false);
         });
       return () => { cancelled = true; };
     }
-  }, [video]);
+  }, [video.id, video.slug, video.is4K, resolveNonce]);
 
   useEffect(() => {
-    if (!isPlaying) return;
+    // Never run the simulated mockup timer when a real stream is active or loading
+    if (!isPlaying || streamUrl || streamLoading) return;
     const timer = window.setInterval(() => {
       setProgress((prev) => (prev >= 100 ? 100 : Math.min(100, prev + 0.35)));
     }, 250);
     return () => window.clearInterval(timer);
-  }, [isPlaying]);
+  }, [isPlaying, streamUrl, streamLoading]);
 
   useEffect(() => {
     const onFsChange = () => setIsFullscreen(Boolean(document.fullscreenElement));
@@ -161,13 +179,13 @@ export const VideoPage: React.FC<VideoPageProps> = ({
   );
 
   useEffect(() => {
-    if (progress < 100) return;
+    if (streamUrl || streamLoading || progress < 100) return;
     if (autoplayNext && upNextVideos.length > 0) {
       onSelectVideo(upNextVideos[0]);
     } else {
       setProgress(0);
     }
-  }, [progress, autoplayNext, upNextVideos, onSelectVideo]);
+  }, [progress, autoplayNext, upNextVideos, onSelectVideo, streamUrl, streamLoading]);
 
   const similarVideos = useMemo(() => {
     const sameCategory = allVideos.filter((v) => v.id !== video.id && v.category === video.category);
@@ -217,6 +235,74 @@ export const VideoPage: React.FC<VideoPageProps> = ({
     ];
   }, [creatorSlide]);
 
+  const playerSlot = (
+    <>
+      {streamUrl ? (
+        <video
+          key={streamUrl}
+          src={streamUrl}
+          poster={video.posterUrl}
+          controls
+          autoPlay
+          playsInline
+          onEnded={() => {
+            if (autoplayNext && upNextVideos.length > 0) {
+              onSelectVideo(upNextVideos[0]);
+            }
+          }}
+          onError={() => {
+            setStreamUrl(null);
+            setStreamError('Video playback interrupted. Tap Retry to reload.');
+          }}
+          className="w-full h-full object-contain bg-black"
+        />
+      ) : (
+        <PlayerViewport
+          video={video}
+          isPlaying={isPlaying}
+          isMuted={isMuted}
+          volume={volume}
+          progress={progress}
+          elapsedSeconds={elapsedSeconds}
+          totalSeconds={totalSeconds}
+          quality={quality}
+          theaterMode={theaterMode}
+          isFullscreen={isFullscreen}
+          onTogglePlay={() => setIsPlaying((p) => !p)}
+          onStop={() => {
+            setIsPlaying(false);
+            setProgress(0);
+          }}
+          onToggleMute={() => setIsMuted((m) => !m)}
+          onVolumeChange={setVolume}
+          onSeek={setProgress}
+          onCycleQuality={() =>
+            setQuality((q) => (q === '4K' ? '1080p' : q === '1080p' ? '720p' : '4K'))
+          }
+          onToggleTheater={() => setTheaterMode((t) => !t)}
+          onToggleFullscreen={handleToggleFullscreen}
+        />
+      )}
+      {streamLoading && !streamUrl && (
+        <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/75 text-[11px] font-bold text-white/90">
+          Resolving stream...
+        </div>
+      )}
+      {!streamLoading && !streamUrl && streamError && (
+        <div className="absolute inset-0 flex flex-col items-center justify-center gap-3 bg-black/75 px-4 text-center">
+          <p className="text-xs sm:text-sm font-semibold text-white/90">{streamError}</p>
+          <button
+            type="button"
+            onClick={() => setResolveNonce((n) => n + 1)}
+            className="px-4 py-2 rounded-[40px] bg-[var(--pb-accent)] hover:bg-[var(--pb-accent-hover)] text-white text-xs font-bold cursor-pointer transition-colors"
+          >
+            Retry Stream
+          </button>
+        </div>
+      )}
+    </>
+  );
+
   return (
     <div className="max-w-[1440px] mx-auto px-4 sm:px-6 lg:px-8 pt-0 pb-6 sm:py-6 space-y-7 sm:space-y-10">
       {/* Toast Notification (clears mobile bottom nav) */}
@@ -232,31 +318,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({
           ref={playerContainerRef}
           className="relative aspect-video max-h-[75vh] -mx-4 sm:mx-0 sm:w-full rounded-none sm:rounded-[8px] overflow-hidden bg-black border-y sm:border border-[var(--pb-border)]"
         >
-          <PlayerViewport
-            video={video}
-            isPlaying={isPlaying}
-            isMuted={isMuted}
-            volume={volume}
-            progress={progress}
-            elapsedSeconds={elapsedSeconds}
-            totalSeconds={totalSeconds}
-            quality={quality}
-            theaterMode={theaterMode}
-            isFullscreen={isFullscreen}
-            onTogglePlay={() => setIsPlaying((p) => !p)}
-            onStop={() => {
-              setIsPlaying(false);
-              setProgress(0);
-            }}
-            onToggleMute={() => setIsMuted((m) => !m)}
-            onVolumeChange={setVolume}
-            onSeek={setProgress}
-            onCycleQuality={() =>
-              setQuality((q) => (q === '4K' ? '1080p' : q === '1080p' ? '720p' : '4K'))
-            }
-            onToggleTheater={() => setTheaterMode((t) => !t)}
-            onToggleFullscreen={handleToggleFullscreen}
-          />
+          {playerSlot}
         </div>
       )}
 
@@ -270,48 +332,7 @@ export const VideoPage: React.FC<VideoPageProps> = ({
               ref={playerContainerRef}
               className="relative aspect-video -mx-4 sm:mx-0 sm:w-full rounded-none sm:rounded-[8px] overflow-hidden bg-black border-y sm:border border-[var(--pb-border)]"
             >
-              {streamUrl ? (
-                <video
-                  key={streamUrl}
-                  src={streamUrl}
-                  poster={video.posterUrl}
-                  controls
-                  autoPlay
-                  playsInline
-                  className="w-full h-full object-contain bg-black"
-                />
-              ) : (
-                <PlayerViewport
-                video={video}
-                isPlaying={isPlaying}
-                isMuted={isMuted}
-                volume={volume}
-                progress={progress}
-                elapsedSeconds={elapsedSeconds}
-                totalSeconds={totalSeconds}
-                quality={quality}
-                theaterMode={theaterMode}
-                isFullscreen={isFullscreen}
-                onTogglePlay={() => setIsPlaying((p) => !p)}
-                onStop={() => {
-                  setIsPlaying(false);
-                  setProgress(0);
-                }}
-                onToggleMute={() => setIsMuted((m) => !m)}
-                onVolumeChange={setVolume}
-                onSeek={setProgress}
-                onCycleQuality={() =>
-                  setQuality((q) => (q === '4K' ? '1080p' : q === '1080p' ? '720p' : '4K'))
-                }
-                onToggleTheater={() => setTheaterMode((t) => !t)}
-                onToggleFullscreen={handleToggleFullscreen}
-              />
-              )}
-              {streamLoading && !streamUrl && (
-                <div className="pointer-events-none absolute top-3 left-3 px-2.5 py-1 rounded-full bg-black/70 text-[11px] font-bold text-white/80">
-                  Resolving stream...
-                </div>
-              )}
+              {playerSlot}
             </div>
           )}
 
